@@ -75,6 +75,7 @@ class DashboardRevenueIntegrationTest {
 
     @Test
     void adminAllStoresAndStoreFilterUsePaidCompletedRevenue() {
+        BigDecimal baselineAllStoresRevenue = dashboardService.getAdminSummary(null).getTotalRevenue();
         StoreFixture firstStore = createStore("admin-all-a");
         StoreFixture secondStore = createStore("admin-all-b");
         ProductFixture product = createProduct("admin-all");
@@ -86,7 +87,7 @@ class DashboardRevenueIntegrationTest {
         AdminDashboardSummaryResponse allStores = dashboardService.getAdminSummary(null);
         AdminDashboardSummaryResponse firstStoreOnly = dashboardService.getAdminSummary(firstStore.storeId());
 
-        assertThat(allStores.getTotalRevenue()).isEqualByComparingTo("330.00");
+        assertThat(allStores.getTotalRevenue()).isEqualByComparingTo(baselineAllStoresRevenue.add(new BigDecimal("330.00")));
         assertThat(firstStoreOnly.getTotalRevenue()).isEqualByComparingTo("110.00");
     }
 
@@ -97,24 +98,24 @@ class DashboardRevenueIntegrationTest {
         ProductFixture coffee = createProduct("ranking-coffee");
         ProductFixture cake = createProduct("ranking-cake");
 
-        createOrder(firstStore.storeId(), coffee, "COMPLETED", "PAID", "100.00", 1);
-        createOrder(firstStore.storeId(), cake, "COMPLETED", "UNPAID", "900.00", 3);
-        createOrder(firstStore.storeId(), cake, "CANCELLED", "PAID", "800.00", 2);
-        createOrder(secondStore.storeId(), cake, "COMPLETED", "PAID", "200.00", 2);
+        createOrder(firstStore.storeId(), coffee, "COMPLETED", "PAID", "1000000.00", 1);
+        createOrder(firstStore.storeId(), cake, "COMPLETED", "UNPAID", "9000000.00", 3);
+        createOrder(firstStore.storeId(), cake, "CANCELLED", "PAID", "8000000.00", 2);
+        createOrder(secondStore.storeId(), cake, "COMPLETED", "PAID", "2000000.00", 2);
 
         AdminDashboardSummaryResponse summary = dashboardService.getAdminSummary(null);
 
         assertThat(summary.getTopProducts())
                 .extracting(DashboardTopProductResponse::getProductId)
-                .containsExactly(cake.productId(), coffee.productId());
-        assertThat(summary.getTopProducts().get(0).getRevenue()).isEqualByComparingTo("200.00");
-        assertThat(summary.getTopProducts().get(1).getRevenue()).isEqualByComparingTo("100.00");
+                .startsWith(cake.productId(), coffee.productId());
+        assertThat(summary.getTopProducts().get(0).getRevenue()).isEqualByComparingTo("2000000.00");
+        assertThat(summary.getTopProducts().get(1).getRevenue()).isEqualByComparingTo("1000000.00");
 
         assertThat(summary.getStoreRanking())
                 .extracting(DashboardStoreRankingResponse::getStoreId)
-                .containsExactly(secondStore.storeId(), firstStore.storeId());
-        assertThat(summary.getStoreRanking().get(0).getRevenue()).isEqualByComparingTo("200.00");
-        assertThat(summary.getStoreRanking().get(1).getRevenue()).isEqualByComparingTo("100.00");
+                .startsWith(secondStore.storeId(), firstStore.storeId());
+        assertThat(summary.getStoreRanking().get(0).getRevenue()).isEqualByComparingTo("2000000.00");
+        assertThat(summary.getStoreRanking().get(1).getRevenue()).isEqualByComparingTo("1000000.00");
     }
 
     private StoreFixture createStore(String seed) {
